@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mon Suivi de Collection Manga</title>
+    <style>
+        /* CSS pour le style de la page */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f4f4f9;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+            background: #fff;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .form-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        .form-container input[type="text"],
+        .form-container input[type="number"] {
+            flex-grow: 1;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+
+        .form-container button {
+            padding: 10px 20px;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+        }
+
+        .form-container button:hover {
+            background-color: #2980b9;
+        }
+
+        .manga-lists {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 30px;
+        }
+
+        @media (min-width: 768px) {
+            .manga-lists {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        h2 {
+            color: #34495e;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+        }
+
+        ul {
+            list-style-type: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .manga-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #ecf0f1;
+            padding: 12px;
+            border-radius: 4px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            transition: transform 0.2s;
+        }
+
+        .manga-item:hover {
+            transform: translateY(-2px);
+        }
+
+        .manga-item .manga-name {
+            flex-grow: 1;
+        }
+        
+        .manga-item .manga-name .series {
+            font-weight: bold;
+        }
+
+        .manga-item .actions button {
+            margin-left: 8px;
+            padding: 5px 10px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .btn-own {
+            background-color: #2ecc71;
+            color: white;
+        }
+
+        .btn-own:hover {
+            background-color: #27ae60;
+        }
+        
+        .btn-unown {
+            background-color: #f39c12;
+            color: white;
+        }
+        
+        .btn-unown:hover {
+            background-color: #d35400;
+        }
+
+        .btn-delete {
+            background-color: #e74c3c;
+            color: white;
+        }
+
+        .btn-delete:hover {
+            background-color: #c0392b;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Ma Collection de Mangas</h1>
+
+        <div class="form-container">
+            <input type="text" id="manga-series-input" placeholder="Nom de la série">
+            <input type="number" id="manga-volume-input" placeholder="Tome n°">
+            <button id="add-manga-btn">Ajouter</button>
+        </div>
+
+        <div class="manga-lists">
+            <div class="wishlist">
+                <h2>À acheter</h2>
+                <ul id="wishlist-ul"></ul>
+            </div>
+            <div class="owned">
+                <h2>Possédés</h2>
+                <ul id="owned-ul"></ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const seriesInput = document.getElementById('manga-series-input');
+            const volumeInput = document.getElementById('manga-volume-input');
+            const addBtn = document.getElementById('add-manga-btn');
+            const wishlistUl = document.getElementById('wishlist-ul');
+            const ownedUl = document.getElementById('owned-ul');
+
+            // Charger les mangas depuis le localStorage ou initialiser un objet vide
+            let mangas = JSON.parse(localStorage.getItem('mangas')) || { wishlist: [], owned: [] };
+
+            // Fonction pour sauvegarder les mangas dans le localStorage
+            const saveMangas = () => {
+                localStorage.setItem('mangas', JSON.stringify(mangas));
+            };
+
+            // Fonction pour afficher les mangas dans les listes
+            const renderMangas = () => {
+                wishlistUl.innerHTML = '';
+                ownedUl.innerHTML = '';
+                
+                // Trier les listes par nom de série puis par numéro de tome
+                mangas.wishlist.sort((a, b) => a.series.localeCompare(b.series) || a.volume - b.volume);
+                mangas.owned.sort((a, b) => a.series.localeCompare(b.series) || a.volume - b.volume);
+
+                mangas.wishlist.forEach((manga, index) => {
+                    const li = createMangaElement(manga, index, 'wishlist');
+                    wishlistUl.appendChild(li);
+                });
+
+                mangas.owned.forEach((manga, index) => {
+                    const li = createMangaElement(manga, index, 'owned');
+                    ownedUl.appendChild(li);
+                });
+            };
+            
+            // Fonction pour créer un élément de liste de manga
+            const createMangaElement = (manga, index, listType) => {
+                const li = document.createElement('li');
+                li.className = 'manga-item';
+                li.dataset.index = index;
+
+                li.innerHTML = `
+                    <span class="manga-name">
+                        <span class="series">${manga.series}</span> - Tome ${manga.volume}
+                    </span>
+                    <div class="actions">
+                        ${listType === 'wishlist' 
+                            ? `<button class="btn-own">Possédé</button>` 
+                            : `<button class="btn-unown">À acheter</button>`}
+                        <button class="btn-delete">Supprimer</button>
+                    </div>
+                `;
+
+                // Ajout des écouteurs d'événements
+                const deleteBtn = li.querySelector('.btn-delete');
+                deleteBtn.addEventListener('click', () => {
+                    deleteManga(index, listType);
+                });
+
+                if (listType === 'wishlist') {
+                    const ownBtn = li.querySelector('.btn-own');
+                    ownBtn.addEventListener('click', () => {
+                        moveManga(index, 'wishlist');
+                    });
+                } else {
+                    const unownBtn = li.querySelector('.btn-unown');
+                    unownBtn.addEventListener('click', () => {
+                        moveManga(index, 'owned');
+                    });
+                }
+                
+                return li;
+            };
+            
+            // Fonction pour ajouter un nouveau manga
+            const addManga = () => {
+                const series = seriesInput.value.trim();
+                const volume = volumeInput.value;
+
+                if (series && volume) {
+                    mangas.wishlist.push({ series, volume: parseInt(volume) });
+                    saveMangas();
+                    renderMangas();
+                    seriesInput.value = '';
+                    volumeInput.value = '';
+                    seriesInput.focus();
+                } else {
+                    alert('Veuillez remplir le nom de la série et le numéro du tome.');
+                }
+            };
+
+            // Fonction pour supprimer un manga
+            const deleteManga = (index, listType) => {
+                mangas[listType].splice(index, 1);
+                saveMangas();
+                renderMangas();
+            };
+
+            // Fonction pour déplacer un manga d'une liste à l'autre
+            const moveManga = (index, sourceList) => {
+                const destinationList = sourceList === 'wishlist' ? 'owned' : 'wishlist';
+                const [mangaToMove] = mangas[sourceList].splice(index, 1);
+                mangas[destinationList].push(mangaToMove);
+                saveMangas();
+                renderMangas();
+            };
+
+            // Écouteur d'événement pour le bouton d'ajout
+            addBtn.addEventListener('click', addManga);
+            
+            // Permet d'ajouter en appuyant sur "Entrée" dans le champ du volume
+            volumeInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    addManga();
+                }
+            });
+
+
+            // Affichage initial des mangas au chargement de la page
+            renderMangas();
+        });
+    </script>
+</body>
+</html>
